@@ -41,6 +41,12 @@ enum class ThemeMode { System, Light, Dark }
 /** dsh "工作步骤展示": how much process detail completed turns keep open. */
 enum class WorkDetails { Compact, Standard, Detailed }
 
+/**
+ * 悬浮球大小 (#117): the ball's diameter and its status capsule's text grow together; Medium is the original
+ * ball. The text stays in sp (it follows the system font size) and never drops below a readable 12sp.
+ */
+enum class BallSize(val ballDp: Int, val textSp: Float) { Small(40, 12f), Medium(48, 13f), Large(60, 16f) }
+
 /** dsh "繁忙时的发送行为". */
 enum class BusySend { Queue, Steer }
 
@@ -65,6 +71,7 @@ data class Settings(
     val floatingBall: Boolean = false,
     /** 操作时显示状态: the ball's status capsule, and the border while the agent operates the user's screen. */
     val ballStatus: Boolean = true,
+    val ballSize: BallSize = BallSize.Medium,
     val dailyTokenLimit: Long = 0,
     val sessionTokenLimit: Long = 0,
     val theme: ThemeMode = ThemeMode.System,
@@ -164,6 +171,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
         val notifBlocked = stringSetPreferencesKey("notif_blocked")
         val ball = booleanPreferencesKey("floating_ball")
         val ballStatus = booleanPreferencesKey("ball_status")
+        val ballSize = stringPreferencesKey("ball_size")
         val dailyTokens = longPreferencesKey("daily_tokens")
         val sessionTokens = longPreferencesKey("session_tokens")
         val theme = stringPreferencesKey("theme")
@@ -213,6 +221,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
         notificationBlocked = this[K.notifBlocked] ?: emptySet(),
         floatingBall = this[K.ball] ?: false,
         ballStatus = this[K.ballStatus] ?: true,
+        ballSize = this[K.ballSize]?.let { v -> BallSize.entries.firstOrNull { it.name == v } } ?: BallSize.Medium,
         dailyTokenLimit = this[K.dailyTokens] ?: 0,
         sessionTokenLimit = this[K.sessionTokens] ?: 0,
         theme = this[K.theme]?.let { v -> ThemeMode.entries.firstOrNull { it.name == v } } ?: ThemeMode.System,
@@ -292,6 +301,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
     suspend fun setNotificationBlocked(apps: Set<String>) = context.store.edit { it[K.notifBlocked] = apps }
     suspend fun setFloatingBall(on: Boolean) = context.store.edit { it[K.ball] = on }
     suspend fun setBallStatus(on: Boolean) = context.store.edit { it[K.ballStatus] = on }
+    suspend fun setBallSize(v: BallSize) = context.store.edit { it[K.ballSize] = v.name }
     suspend fun setLimits(daily: Long, session: Long) = context.store.edit {
         it[K.dailyTokens] = daily; it[K.sessionTokens] = session
     }
