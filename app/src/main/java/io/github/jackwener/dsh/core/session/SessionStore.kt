@@ -4,6 +4,9 @@ import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.jackwener.dsh.R
 import io.github.jackwener.dsh.core.capability.CapabilityHub
+import io.github.jackwener.dsh.core.capability.Card
+import io.github.jackwener.dsh.core.capability.Cards
+import io.github.jackwener.dsh.core.capability.UndoLedger
 import io.github.jackwener.dsh.core.capability.ShotStore
 import io.github.jackwener.dsh.core.data.EventEntity
 import io.github.jackwener.dsh.core.data.RuleDao
@@ -104,6 +107,8 @@ class SessionStore @Inject constructor(
     private val extensions: dagger.Lazy<io.github.jackwener.dsh.core.extensions.ExtensionsRepository>,
     /** Remote mode (#51): conversations of a host run on that computer's dsh, everything else on [engine]. */
     private val remotes: RemoteEngines,
+    /** How to put back what a Change card's call changed (docs/RESULT-CARDS.md §3). */
+    private val undo: UndoLedger,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, e -> android.util.Log.e(TAG, "session task crashed", e) })
     private val states = ConcurrentHashMap<String, MutableStateFlow<SessionLive>>()
@@ -448,6 +453,7 @@ class SessionStore @Inject constructor(
             val result = engine.sdk(engine.sessionRoute(model)).request("session/prompt", buildJsonObject {
                 put("sessionId", sessionId)
                 putJsonArray("contentBlocks") {
+                    CardNotes.pending(flowOf(sessionId).value.events)?.let { addJsonObject { put("type", "text"); put("text", it) } }
                     addJsonObject { put("type", "text"); put("text", text) }
                     images.forEach { (mime, data) -> addJsonObject { put("type", "image"); put("mimeType", mime); put("data", data) } }
                 }
@@ -526,9 +532,12 @@ class SessionStore @Inject constructor(
             }
             // Stock dsh's session/working-directory/set (a remote conversation never has one pending: no phone folder there, #51).
             sendPendingWorkingDirectory(sdk, sessionId)
+            // What the user undid on result cards since the model last heard from them (§3): a note before the message.
+            val note = CardNotes.pending(flowOf(sessionId).value.events)
             val request = buildJsonObject {
                 put("sessionId", sessionId)
                 putJsonArray("contentBlocks") {
+                    note?.let { addJsonObject { put("type", "text"); put("text", it) } }
                     addJsonObject { put("type", "text"); put("text", text) }
                     // An edited / retried message's own attachments (#2): dsh's durable references, sent as they were stored.
                     attachments.forEach { add(it) }
@@ -663,6 +672,39 @@ class SessionStore @Inject constructor(
         val e = LoggedEvent(localSeq.decrementAndGet(), type, time, data)
         if (dao.get(sessionId) != null) dao.insertEvent(EventEntity(sessionId, e.seq, type, data.toString(), e.time))
         mutate(sessionId) { s -> if (s.events.any { it.seq == e.seq }) s else s.copy(events = s.events + e) }
+    }
+
+    // ---- result cards (docs/RESULT-CARDS.md) -------------------------------------------------------
+
+    /** A device tool's card: an `app/card` record (within the size limits) the conversation attaches to call [callId]. */
+    suspend fun recordCard(sessionId: String, callId: String, tool: String, card: Card) {
+        val c = Cards.bounded(card) ?: return
+        appendLocal(sessionId, CARD_EVENT, buildJsonObject { put("callId", callId); put("tool", tool); put("card", Cards.encode(c)) })
+    }
+
+    /** Whether call [callId]'s change can still be put back from its card (the turn's window is checked on tap). */
+    fun canUndo(sessionId: String, callId: String) = undo.has(sessionId, callId)
+
+    /**
+     * 撤销 on a Change card (§3): restores what that call changed, without the model, while its turn's window is
+     * open and the value is still the one it left. Logs an `app/undo` record: the card shows 已撤销, the
+     * conversation a note, and the model hears of it with the next message ([CardNotes]).
+     */
+    suspend fun undoCard(sessionId: String, callId: String): UndoLedger.Outcome {
+        val live = flowOf(sessionId).value
+        if (live.running) return UndoLedger.Outcome.TooEarly
+        val turn = Projector.conversation(live.events, false).turns.lastOrNull { t -> t.blocks.any { it is Block.Tool && it.callId == callId } }
+            ?: return UndoLedger.Outcome.Gone
+        val outcome = undo.undo(sessionId, callId, turn.endTime)
+        if (outcome is UndoLedger.Outcome.Done) {
+            val e = outcome.entry
+            appendLocal(sessionId, UNDO_EVENT, buildJsonObject {
+                put("callId", callId); put("tool", e.tool)
+                put("text", context.getString(R.string.card_undone_notice, e.label, e.from))
+                put("note", "${e.tool}: ${e.label} was set back from ${e.to} to ${e.from}")
+            })
+        }
+        return outcome
     }
 
     /** Per-runtime set while this store stops a runtime itself; unrelated runtimes still handle losses (#51). */
