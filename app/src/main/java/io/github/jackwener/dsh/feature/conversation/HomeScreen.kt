@@ -198,7 +198,10 @@ private fun ConversationPane(vm: HomeViewModel, onMenu: () -> Unit, onSettings: 
                         val (paneConv, paneLive, paneLineage) = snap
                         ChatStream(paneConv, paneLive, settings.workDetails, rememberLazyListState(), onInspect = vm::inspect, onRetry = vm::retry, onContinue = { vm.continueTask() }, onOpenSettings = { onSettings(it) }, modifier = Modifier.fillMaxSize(),
                             // A computer's stock dsh has no fork (android/session/fork, #51): no 编辑 / 重试 / 分叉 there.
-                            actions = actions.takeIf { paneLive.hostId == null }, lineage = paneLineage, onOpenSession = vm::open)
+                            actions = actions.takeIf { paneLive.hostId == null }, lineage = paneLineage, onOpenSession = vm::open,
+                            cards = remember(paneLive.sessionId, paneLive.hostId, composer) {
+                                vm.cardHost(paneLive.sessionId, paneLive.hostId != null, { composer.text = listOf(composer.text, it).filter(String::isNotBlank).joinToString("\n") }, onAutomation)
+                            })
                     }
                 }
             }
