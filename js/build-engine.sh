@@ -194,6 +194,7 @@ grep -q 'patch 22' "$NM/@snnh/dsh-llm-service-lite/lib/index.js" || die "llm-ser
 grep -q 'patch 23' "$NM/@snnh/dsh-llm-service-lite/lib/index.js" || die "llm-service-lite Responses encrypted reasoning patch (23) missing"
 grep -q 'patch 15' "$NM/@deepseek-ai/dsh-http-proxy/lib/index.js" || die "http-proxy exclusion-glob patch missing"
 grep -q 'js patch 26' "$NM/@snnh/dsh-llm-service-lite/lib/index.js" || die "llm-service-lite API-key check patch (26) missing"
+grep -q 'js patch 27' "$NM/@snnh/dsh-llm-service-lite/lib/index.js" || die "llm-service-lite system section patch (27) missing"
 grep -q 'patch 24' "$NM/@deepseek-ai/dsh-http-proxy/lib/index.js" && grep -q 'patch 24' "$NM/@snnh/dsh-llm-service-lite/lib/index.js" || die "proxy direct-fallback patch (24) missing"
 grep -q 'appendPluginRecord' "$NM/@deepseek-ai/dsh-session-store/lib/index.js" || die "dsh-session-store lacks appendPluginRecord (plugin-mode and plugin-guard write their session records with it)"
 [[ -f "$NM/@dsh-android/plugin-mode/index.js" ]] || die "plugin-mode missing"
