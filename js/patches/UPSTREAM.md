@@ -7,13 +7,15 @@ current upstream release; the line numbers in our patches are against the versio
 | Patch | Package (pinned) | Upstream | Android-specific? | Upstreamable |
 |---|---|---|---|---|
 | 14 `llm-lite-transport-cause` | `@snnh/dsh-llm-service-lite` 0.2.1 (vendored) | [snnh/dsh-llm-service-lite](https://github.com/snnh/dsh-llm-service-lite) | no | yes, as is |
-| 15 `http-proxy-exclusion-globs` | `@deepseek-ai/dsh-http-proxy` (dsh 0.2.1-rc.2) | DeepSeek Harness (`@deepseek-ai/dsh-*`) | motivated by Android's exclusion list, behaviour is general | yes |
+| 15 `http-proxy-exclusion-globs` | `@deepseek-ai/dsh-http-proxy` (dsh 0.3.0-rc.5) | DeepSeek Harness (`@deepseek-ai/dsh-*`) | motivated by Android's exclusion list, behaviour is general | yes |
 | 16 `llm-lite-usage-null-parse-errors` | `@snnh/dsh-llm-service-lite` 0.2.1 | snnh/dsh-llm-service-lite | no | yes, as is |
 | 17 `llm-lite-reasoning-echo-gateway-compat` | `@snnh/dsh-llm-service-lite` 0.2.1 | snnh/dsh-llm-service-lite | no | yes; best split into 3 PRs (below) |
 | 18 `llm-lite-route-headers-model-access` | `@snnh/dsh-llm-service-lite` 0.2.1 | snnh/dsh-llm-service-lite | `userAgent` default is ours; the rest no | yes, as 2 PRs (below) |
 | 22 `llm-lite-declared-reasoning` | `@snnh/dsh-llm-service-lite` 0.2.1 | snnh/dsh-llm-service-lite | no | yes, as a semantics question first (below) |
 | 23 `llm-lite-responses-encrypted-reasoning` | `@snnh/dsh-llm-service-lite` 0.2.1 | snnh/dsh-llm-service-lite | no | yes, as is (below) |
 | 24 `proxy-direct-fallback` | `@deepseek-ai/dsh-http-proxy` + `@snnh/dsh-llm-service-lite` | DeepSeek Harness; snnh/dsh-llm-service-lite | the fallback mirrors Android's HTTP stack; the cause text is general | the cause text yes; the fallback as a question (desktop proxies rarely die silently) |
+| 26 `llm-lite-usable-api-key` | `@snnh/dsh-llm-service-lite` 0.2.1 | snnh/dsh-llm-service-lite | no | no: only this vendored version on dsh 0.3 needs it |
+| 27 `llm-lite-system-sections` | `@snnh/dsh-llm-service-lite` 0.2.1 | snnh/dsh-llm-service-lite | no | only if its newer versions still join system blocks without a separator (not checked) |
 
 Only patch 15 targets dsh itself. 14, 16, 17 and 18 target the community adapter; dsh's own
 `dsh-llm-deepseek` adapter is not patched. One dsh-side note belongs with 17 (see "dsh core" below).
@@ -259,5 +261,4 @@ provider's item ids.
 ## Not upstream material
 
 Patches 01–13 adapt dsh to Android (bionic, `/system/bin/sh`, `link(2)`, sharp WASM, SDK extensions
-for the app). Some could be generalised (05's copy fallback, 10's SDK extension hook, 11's prompt
-time zone), but they are out of scope for this file.
+for the app). Some could be generalised (05's copy fallback, 10's SDK extension hook), but they are out of scope for this file.
