@@ -62,7 +62,7 @@ class ProjectorTest {
     @Test fun `a working-directory change shows the new folder in the turn it reaches (#76)`() {
         val events = listOf(
             // Set before the first prompt: the record lands first, dsh's notice inside the turn.
-            ev(0, "working-directory/change", """{"cwd":"/data/home/blog"}"""),
+            ev(0, "workspace-root/change", """{"cwd":"/data/home/blog"}"""),
             ev(1, "turn/start", """{"turn":1}"""),
             ev(2, "user/message", """{"source":{"kind":"user"},"content":[{"type":"text","text":"写一篇"}]}"""),
             ev(3, "user/message", """{"source":{"kind":"working-directory"},"content":[{"type":"text","text":"The working directory changed from …"}]}"""),
@@ -76,6 +76,13 @@ class ProjectorTest {
         assertEquals("/data/home/blog", notice.text)
         assertEquals("/data/home/blog", conv.cwd)
         assertNull(Projector.conversation(events.take(0), running = false).cwd)
+    }
+
+    @Test fun `a folder recorded by dsh 0_2_2 is read, and a later 0_3 record replaces it (#120)`() {
+        val old = ev(0, "working-directory/change", """{"cwd":"/data/home/blog"}""")
+        assertEquals("/data/home/blog", Projector.conversation(listOf(old), running = false).cwd)
+        val moved = ev(1, "workspace-root/change", """{"cwd":"/data/home/site","host":{"id":"local","cwd":"/data/home/site"}}""")
+        assertEquals("/data/home/site", Projector.conversation(listOf(old, moved), running = false).cwd)
     }
 
     @Test fun `app prompt is not shown as a user message`() {
