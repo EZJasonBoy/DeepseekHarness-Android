@@ -7,7 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Engine tools' cards from their real result shapes (dsh-tool-web / dsh-tool-fs, dsh 0.2.2). */
+/** Engine tools' cards from their real result shapes (dsh-tool-web / dsh-tool-fs). */
 class CardDeriversTest {
     private fun o(json: String) = RpcJson.parseToJsonElement(json) as JsonObject
 
