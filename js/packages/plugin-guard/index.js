@@ -342,7 +342,7 @@ export async function reasoningLevels(llm, models) {
 }
 
 export function apply(ctx, config = {}) {
-  const askTools = new Set(Array.isArray(config.askTools) ? config.askTools : ['bash', 'write', 'edit'])
+  const askTools = new Set(Array.isArray(config.askTools) ? config.askTools : ['bash', 'write', 'edit', 'apply_patch'])
   const prices = { ...DEFAULT_PRICES, ...(config.prices ?? {}) }
   const locale = typeof config.locale === 'string' ? config.locale : (process.env.DSH_ANDROID_LOCALE ?? '')
   const home = process.env.DSH_HOME || join(homedir(), '.dsh')
